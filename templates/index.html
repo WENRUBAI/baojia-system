@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图文制作报价系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; height: 100vh; overflow: hidden; }
+        
+        /* Layout */
+        .app-container { display: flex; height: 100vh; }
+        
+        /* Left: Navigation Area */
+        .nav-area { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        /* Right: Cart Area */
+        .cart-area { 
+            width: 350px; 
+            background: white; 
+            border-left: 1px solid #dee2e6; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: -2px 0 10px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb-nav { font-size: 1.2rem; color: #6c757d; cursor: pointer; }
+        .breadcrumb-nav span:hover { text-decoration: underline; color: #0d6efd; }
+        .breadcrumb-nav .active { color: #212529; font-weight: bold; cursor: default; text-decoration: none; }
+
+        /* Grid */
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        
+        /* Cards */
+        .nav-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            position: relative;
+        }
+        .nav-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); border-color: #0d6efd; }
+        .nav-card i.icon-main { font-size: 2.5rem; color: #0d6efd; margin-bottom: 15px; display: block; }
+        .nav-card .title { font-size: 1.1rem; font-weight: bold; color: #333; }
+        .nav-card .count { font-size: 0.9rem; color: #888; margin-top: 5px; }
+        
+        /* Add Button Style */
+        .add-card { border: 2px dashed #ccc; background: transparent; }
+        .add-card:hover { border-color: #198754; background: rgba(25, 135, 84, 0.05); }
+        .add-card i.icon-main { color: #198754; }
+        
+        /* Delete Button on Card */
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #dc3545;
+            opacity: 0;
+            transition: opacity 0.2s;
+            background: none;
+            border: none;
+            z-index: 10;
+        }
+        .nav-card:hover .delete-btn { opacity: 1; }
+
+        /* Product Image */
+        .product-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        /* Admin Tag */
+        .admin-tag {
+            background-color: #ffc107;
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        .tier-tag {
+            background-color: #e2e3e5;
+            color: #666;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-top: 3px;
+            display: block;
+        }
+
+        /* Cart Styles */
+        .cart-header { padding: 20px; border-bottom: 1px solid #eee; background: #f8f9fa; }
+        .cart-body { flex: 1; overflow-y: auto; padding: 0; }
+        .cart-footer { padding: 20px; border-top: 1px solid #eee; background: #f8f9fa; }
+        .cart-item { padding: 15px 20px; border-bottom: 1px solid #f0f0f0; position: relative; }
+        .cart-item:hover { background: #fafafa; }
+        
+        /* Print */
+        @media print {
+            .app-container { display: block; height: auto; }
+            .nav-area, .add-card, .delete-btn, .btn-group-actions, .admin-controls { display: none !important; }
+            .cart-area { width: 100%; border: none; box-shadow: none; }
+            .cart-body { overflow: visible; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Main Navigation Area -->
+    <div class="nav-area">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div id="breadcrumb" class="breadcrumb-nav m-0">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="d-flex gap-2 admin-controls">
+                <input type="text" id="search-input" class="form-control" placeholder="搜索商品..." style="width: 250px;">
+                <button class="btn btn-outline-secondary" onclick="openSettings()" title="店铺设置"><i class="bi bi-gear"></i></button>
+                <button class="btn btn-outline-primary" id="admin-login-btn" onclick="openLogin()" title="管理员登录"><i class="bi bi-lock"></i></button>
+                <button class="btn btn-danger d-none" id="admin-logout-btn" onclick="logout()" title="退出管理员"><i class="bi bi-unlock-fill"></i></button>
+            </div>
+        </div>
+
+        <div id="main-content" class="grid-container">
+            <!-- Content loaded here -->
+        </div>
+    </div>
+
+    <!-- Right Cart Area -->
+    <div class="cart-area">
+        <div class="cart-header">
+            <h4 class="m-0 fw-bold"><i class="bi bi-receipt"></i> 报价单</h4>
+            <div class="text-muted small mt-1" id="current-date"></div>
+        </div>
+        <div class="cart-body" id="cart-list">
+            <div class="text-center text-muted mt-5">
+                <i class="bi bi-cart3 display-1 opacity-25"></i>
+                <p class="mt-3">暂无商品</p>
+            </div>
+        </div>
+        <div class="cart-footer btn-group-actions">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span>总计</span>
+                <span class="h3 text-danger fw-bold m-0">¥ <span id="grand-total">0.00</span></span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-2 d-none" id="admin-cost-summary">
+                <span class="text-muted">底价合计</span>
+                <span class="fw-bold text-warning">¥ <span id="cost-total">0.00</span></span>
+            </div>
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" onclick="window.print()">打印 / 预览</button>
+                <button class="btn btn-success" onclick="downloadHtml()">保存文件</button>
+                <button class="btn btn-outline-danger" onclick="clearCart()">清空</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加新分类</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="new-category-name" class="form-control" placeholder="例如：展架系列">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="confirmAddCategory()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加新商品</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">商品名称</label>
+                    <input type="text" id="new-product-name" class="form-control" placeholder="例如：易拉宝 (80x200)">
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">基础单价 (元)</label>
+                        <input type="number" id="new-product-price" class="form-control" step="0.1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">单位</label>
+                        <input type="text" id="new-product-unit" class="form-control" placeholder="个/张/平米">
+                    </div>
+                </div>
+                
+                <!-- Tiered Pricing Section -->
+                <div class="mb-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span>阶梯报价 (选填)</span>
+                        <button class="btn btn-sm btn-outline-secondary py-0" onclick="addTierRow()">+ 添加阶梯</button>
+                    </label>
+                    <div id="tier-container">
+                        <!-- Dynamic Tier Rows -->
+                    </div>
+                </div>
+
+                <!-- Admin Only Field -->
+                <div class="mb-3" id="admin-cost-field" style="display:none;">
+                    <label class="form-label text-warning fw-bold">底价 (元) - 仅管理员可见</label>
+                    <input type="number" id="new-product-cost" class="form-control border-warning" step="0.1" value="0">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">商品图片 (选填)</label>
+                    <input type="file" id="new-product-image" class="form-control" accept="image/*">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="confirmAddProduct()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal fade" id="settingsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">店铺设置</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">店铺名称</label>
+                    <input type="text" id="shop-name" class="form-control" placeholder="例如：xx图文快印">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">联系电话</label>
+                    <input type="text" id="shop-contact" class="form-control" placeholder="例如：138xxxx8888">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">店铺地址</label>
+                    <input type="text" id="shop-address" class="form-control" placeholder="例如：xx路xx号">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="saveSettings()">保存配置</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">管理员登录</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="password" id="admin-password" class="form-control" placeholder="请输入密码 (默认: admin)">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary w-100" onclick="performLogin()">登录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+    let allData = {};
+    let currentView = 'home'; 
+    let currentCategoryName = '';
+    let cart = [];
+    let shopConfig = {};
+    let isAdmin = false;
+
+    // Init
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString();
+    loadData();
+    loadConfig();
+
+    // --- Search Listener ---
+    document.getElementById('search-input').addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        if (query) {
+            currentView = 'search';
+            render(query);
+        } else {
+            goHome(); 
+        }
+    });
+
+    function loadData() {
+        fetch('/api/products')
+            .then(res => res.json())
+            .then(data => {
+                allData = data;
+                const query = document.getElementById('search-input').value.trim();
+                if(query) {
+                    currentView = 'search';
+                    render(query);
+                } else {
+                    render();
+                }
+            });
+    }
+
+    function loadConfig() {
+        fetch('/api/config')
+            .then(res => res.json())
+            .then(config => {
+                shopConfig = config;
+                if(config.shop_name) document.title = config.shop_name;
+            });
+    }
+
+    // --- Admin Logic ---
+    function openLogin() {
+        new bootstrap.Modal(document.getElementById('loginModal')).show();
+        setTimeout(() => document.getElementById('admin-password').focus(), 500);
+    }
+
+    function performLogin() {
+        const pwd = document.getElementById('admin-password').value;
+        fetch('/api/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({password: pwd})
+        }).then(res => res.json()).then(res => {
+            if(res.success) {
+                isAdmin = true;
+                document.getElementById('admin-login-btn').classList.add('d-none');
+                document.getElementById('admin-logout-btn').classList.remove('d-none');
+                bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+                document.getElementById('admin-password').value = '';
+                render(); 
+                renderCart();
+            } else {
+                alert('密码错误');
+            }
+        });
+    }
+
+    function logout() {
+        isAdmin = false;
+        document.getElementById('admin-login-btn').classList.remove('d-none');
+        document.getElementById('admin-logout-btn').classList.add('d-none');
+        render(); 
+        renderCart();
+    }
+
+    function exportExcel() {
+        window.location.href = '/api/export/excel';
+    }
+
+    function enterCategory(cat) {
+        currentCategoryName = cat;
+        currentView = 'category';
+        render();
+    }
+
+    function goHome() {
+        currentCategoryName = '';
+        currentView = 'home';
+        document.getElementById('search-input').value = '';
+        render();
+    }
+
+    // --- Render Logic ---
+    function render(searchQuery = '') {
+        const breadcrumb = document.getElementById('breadcrumb');
+        const content = document.getElementById('main-content');
+        
+        content.innerHTML = '';
+        
+        if (currentView === 'home') {
+            breadcrumb.innerHTML = '<span class="active"><i class="bi bi-house-door"></i> 所有分类</span>';
+            
+            Object.keys(allData).forEach(cat => {
+                const count = allData[cat].length;
+                const card = document.createElement('div');
+                card.className = 'nav-card';
+                card.onclick = (e) => {
+                    // Check if click was on or inside delete button
+                    if(e.target.closest('.delete-btn')) {
+                        e.stopPropagation();
+                        return;
+                    }
+                    enterCategory(cat);
+                };
+                
+                let deleteHtml = '';
+                if(isAdmin) {
+                    deleteHtml = `<button class="delete-btn" onclick="deleteCategory('${cat}')" title="删除分类"><i class="bi bi-trash"></i></button>`;
+                }
+
+                card.innerHTML = `
+                    ${deleteHtml}
+                    <i class="bi bi-folder2-open icon-main"></i>
+                    <div class="title">${cat}</div>
+                    <div class="count">${count} 个商品</div>
+                `;
+                content.appendChild(card);
+            });
+            
+            if (isAdmin) {
+                const addBtn = document.createElement('div');
+                addBtn.className = 'nav-card add-card';
+                addBtn.onclick = () => {
+                    new bootstrap.Modal(document.getElementById('addCategoryModal')).show();
+                };
+                addBtn.innerHTML = `
+                    <i class="bi bi-plus-lg icon-main"></i>
+                    <div class="title">添加新分类</div>
+                `;
+                content.appendChild(addBtn);
+            }
+
+        } else if (currentView === 'category') {
+            breadcrumb.innerHTML = `
+                <span onclick="goHome()">所有分类</span> 
+                <i class="bi bi-chevron-right small mx-2"></i> 
+                <span class="active">${currentCategoryName}</span>
+            `;
+            
+            const items = allData[currentCategoryName] || [];
+            items.forEach((item, index) => {
+                content.appendChild(createProductCard(item, currentCategoryName, index));
+            });
+            
+            if (isAdmin) {
+                const addBtn = document.createElement('div');
+                addBtn.className = 'nav-card add-card';
+                addBtn.onclick = () => {
+                    document.getElementById('admin-cost-field').style.display = 'block';
+                    document.getElementById('tier-container').innerHTML = ''; // Clear tiers
+                    new bootstrap.Modal(document.getElementById('addProductModal')).show();
+                };
+                addBtn.innerHTML = `
+                    <i class="bi bi-plus-lg icon-main"></i>
+                    <div class="title">添加新商品</div>
+                `;
+                content.appendChild(addBtn);
+            }
+
+        } else if (currentView === 'search') {
+            breadcrumb.innerHTML = `
+                <span onclick="goHome()">所有分类</span> 
+                <i class="bi bi-chevron-right small mx-2"></i> 
+                <span class="active">搜索: "${searchQuery}"</span>
+            `;
+
+            let foundCount = 0;
+            Object.keys(allData).forEach(cat => {
+                allData[cat].forEach(item => {
+                    if (item.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+                        content.appendChild(createProductCard(item, cat, -1, true));
+                        foundCount++;
+                    }
+                });
+            });
+
+            if (foundCount === 0) {
+                content.innerHTML = `<div class="col-12 text-center text-muted mt-5">
+                    <i class="bi bi-search display-1 opacity-25"></i>
+                    <p class="mt-3">未找到包含 "${searchQuery}" 的商品</p>
+                </div>`;
+            }
+        }
+    }
+
+    function createProductCard(item, category, index, isReadOnly = false) {
+        const card = document.createElement('div');
+        card.className = 'nav-card';
+        card.onclick = (e) => {
+            // Check if click was on or inside delete button
+            if(e.target.closest('.delete-btn')) {
+                e.stopPropagation();
+                return;
+            }
+            addToCart(item);
+        };
+        
+        let deleteHtml = '';
+        if (isAdmin && !isReadOnly) {
+            deleteHtml = `<button class="delete-btn" onclick="deleteProduct('${category}', ${index})" title="删除商品"><i class="bi bi-trash"></i></button>`;
+        } else if (isReadOnly) {
+             deleteHtml = `<div class="position-absolute top-0 end-0 p-2 small text-muted">${category}</div>`;
+        }
+        
+        // Cost Display
+        let costHtml = '';
+        if (isAdmin && item.cost !== undefined) {
+            costHtml = `<div class="admin-tag">底价: ¥${item.cost}</div>`;
+        }
+
+        // Tier info
+        let tierHtml = '';
+        if (item.tiers && item.tiers.length > 0) {
+            tierHtml = `<div class="tier-tag">支持阶梯价 (最低 ¥${Math.min(...item.tiers.map(t=>t.price))})</div>`;
+        }
+
+        // Image Display
+        let imgHtml = '<i class="bi bi-tag icon-main"></i>';
+        if (item.image) {
+            imgHtml = `<img src="/static/uploads/${item.image}" class="product-img" alt="${item.name}">`;
+        }
+
+        card.innerHTML = `
+            ${deleteHtml}
+            ${imgHtml}
+            <div class="title">${item.name}</div>
+            <div class="text-danger fw-bold mt-2">¥ ${item.price} / ${item.unit}</div>
+            ${tierHtml}
+            ${costHtml}
+            <div class="text-success small mt-2"><i class="bi bi-plus-circle"></i> 点击添加到报价</div>
+        `;
+        return card;
+    }
+    function addTierRow() {
+        const div = document.createElement('div');
+        div.className = 'input-group mb-2 tier-row';
+        div.innerHTML = `
+            <span class="input-group-text">满</span>
+            <input type="number" class="form-control tier-qty" placeholder="数量">
+            <span class="input-group-text">个/张, 单价</span>
+            <input type="number" class="form-control tier-price" placeholder="价格">
+            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()">x</button>
+        `;
+        document.getElementById('tier-container').appendChild(div);
+    }
+
+    // --- Data Actions ---
+    function confirmAddCategory() {
+        const name = document.getElementById('new-category-name').value.trim();
+        if(!name) return alert('请输入分类名称');
+        
+        fetch('/api/category/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: name})
+        }).then(res => res.json()).then(res => {
+            if(res.success) {
+                document.getElementById('new-category-name').value = '';
+                bootstrap.Modal.getInstance(document.getElementById('addCategoryModal')).hide();
+                loadData();
+            } else {
+                alert(res.message);
+            }
+        });
+    }
+
+    function deleteCategory(name) {
+        if(!confirm(`确定要删除分类“${name}”及其所有商品吗？`)) return;
+        fetch('/api/category/delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: name})
+        }).then(res => res.json()).then(res => {
+            if(res.success) loadData();
+        });
+    }
+
+    function confirmAddProduct() {
+        const name = document.getElementById('new-product-name').value.trim();
+        const price = parseFloat(document.getElementById('new-product-price').value);
+        const unit = document.getElementById('new-product-unit').value.trim();
+        const cost = isAdmin ? parseFloat(document.getElementById('new-product-cost').value) : 0;
+        
+        // Collect tiers
+        const tiers = [];
+        document.querySelectorAll('.tier-row').forEach(row => {
+            const qty = parseInt(row.querySelector('.tier-qty').value);
+            const p = parseFloat(row.querySelector('.tier-price').value);
+            if (!isNaN(qty) && !isNaN(p)) {
+                tiers.push({min_qty: qty, price: p});
+            }
+        });
+
+        if(!name || isNaN(price) || !unit) return alert('请填写完整信息');
+        
+        // Use FormData for file upload
+        const formData = new FormData();
+        formData.append('category', currentCategoryName);
+        formData.append('name', name);
+        formData.append('price', price);
+        formData.append('unit', unit);
+        formData.append('cost', cost);
+        formData.append('tiers', JSON.stringify(tiers));
+        
+        const fileInput = document.getElementById('new-product-image');
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+            formData.append('image', fileInput.files[0]);
+        }
+
+        fetch('/api/product/add', {
+            method: 'POST',
+            body: formData
+        }).then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        }).then(res => {
+            if(res.success) {
+                document.getElementById('new-product-name').value = '';
+                document.getElementById('new-product-price').value = '';
+                document.getElementById('new-product-unit').value = '';
+                document.getElementById('new-product-cost').value = '0';
+                const imgInput = document.getElementById('new-product-image');
+                if (imgInput) imgInput.value = '';
+                document.getElementById('tier-container').innerHTML = '';
+                bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+                loadData();
+            } else {
+                alert(res.message);
+            }
+        }).catch(err => {
+            console.error(err);
+            alert('保存失败，请稍后重试（可查看后台窗口是否有报错）');
+        });
+    }
+    
+    function deleteProduct(cat, idx) {
+        if(!confirm('确定要删除这个商品吗？')) return;
+        fetch('/api/product/delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({category: cat, index: idx})
+        }).then(res => res.json()).then(res => {
+            if(res.success) loadData();
+        });
+    }
+
+    // --- Cart Actions ---
+    function getTierPrice(item, qty) {
+        let price = item.price; // Default base price
+        if (item.tiers && item.tiers.length > 0) {
+            // Sort tiers by min_qty descending to find the highest matching tier
+            const sortedTiers = [...item.tiers].sort((a, b) => b.min_qty - a.min_qty);
+            const match = sortedTiers.find(t => qty >= t.min_qty);
+            if (match) price = match.price;
+        }
+        return price;
+    }
+
+    function addToCart(item) {
+        // Deep copy item to avoid reference issues
+        // We need to keep the original product data (including tiers) in the cart item
+        const existingIdx = cart.findIndex(x => x.name === item.name);
+        
+        if(existingIdx >= 0) {
+            const existing = cart[existingIdx];
+            existing.qty++;
+            // Update price based on new qty
+            existing.current_price = getTierPrice(existing, existing.qty);
+            existing.total = existing.qty * existing.current_price;
+        } else {
+            // New item
+            const newItem = JSON.parse(JSON.stringify(item));
+            newItem.qty = 1;
+            newItem.current_price = getTierPrice(newItem, 1);
+            newItem.total = newItem.qty * newItem.current_price;
+            cart.push(newItem);
+        }
+        renderCart();
+    }
+
+    function updateQty(idx, delta) {
+        cart[idx].qty += delta;
+        if(cart[idx].qty <= 0) {
+            cart.splice(idx, 1);
+        } else {
+            // Recalculate price based on new qty
+            cart[idx].current_price = getTierPrice(cart[idx], cart[idx].qty);
+            cart[idx].total = cart[idx].qty * cart[idx].current_price;
+        }
+        renderCart();
+    }
+
+    function renderCart() {
+        const container = document.getElementById('cart-list');
+        const costSummaryEl = document.getElementById('admin-cost-summary');
+        const costTotalEl = document.getElementById('cost-total');
+        if(cart.length === 0) {
+            container.innerHTML = `<div class="text-center text-muted mt-5"><i class="bi bi-cart3 display-1 opacity-25"></i><p class="mt-3">暂无商品</p></div>`;
+            document.getElementById('grand-total').innerText = '0.00';
+            if (costSummaryEl) costSummaryEl.classList.add('d-none');
+            if (costTotalEl) costTotalEl.innerText = '0.00';
+            return;
+        }
+        
+        container.innerHTML = '';
+        let total = 0;
+        let costTotal = 0;
+        
+        cart.forEach((item, idx) => {
+            total += item.total;
+            const unitCost = Number(item.cost) || 0;
+            costTotal += unitCost * (Number(item.qty) || 0);
+            const el = document.createElement('div');
+            el.className = 'cart-item';
+            
+            // Show tier info if active
+            let priceInfo = `¥${item.current_price}/${item.unit}`;
+            if (item.current_price !== item.price) {
+                priceInfo += ` <span class="badge bg-warning text-dark" style="font-size:0.7em">阶梯价</span>`;
+            }
+
+            el.innerHTML = `
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-bold">${item.name}</span>
+                    <i class="bi bi-x text-danger" style="cursor:pointer" onclick="removeFromCart(${idx})"></i>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">${priceInfo}</span>
+                    <div class="input-group input-group-sm" style="width:80px">
+                        <button class="btn btn-outline-secondary px-1" onclick="updateQty(${idx}, -1)">-</button>
+                        <input class="form-control text-center px-0" value="${item.qty}" readonly>
+                        <button class="btn btn-outline-secondary px-1" onclick="updateQty(${idx}, 1)">+</button>
+                    </div>
+                    <span class="fw-bold text-danger">¥${item.total.toFixed(2)}</span>
+                </div>
+            `;
+            container.appendChild(el);
+        });
+        
+        document.getElementById('grand-total').innerText = total.toFixed(2);
+        if (isAdmin && costSummaryEl && costTotalEl) {
+            costTotalEl.innerText = costTotal.toFixed(2);
+            costSummaryEl.classList.remove('d-none');
+        } else if (costSummaryEl && costTotalEl) {
+            costTotalEl.innerText = '0.00';
+            costSummaryEl.classList.add('d-none');
+        }
+    }
+
+    function removeFromCart(idx) {
+        cart.splice(idx, 1);
+        renderCart();
+    }
+
+    function clearCart() {
+        cart = [];
+        renderCart();
+    }
+
+    function downloadHtml() {
+        if(cart.length === 0) return alert('购物车为空');
+        const total = document.getElementById('grand-total').innerText;
+        
+        // Prepare cart for backend (backend expects 'price' to be displayed)
+        // We should send 'current_price' as 'price' to ensure generated HTML matches
+        const exportCart = cart.map(item => ({
+            name: item.name,
+            price: item.current_price, // Use the calculated tier price
+            unit: item.unit,
+            qty: item.qty,
+            total: item.total
+        }));
+
+        fetch('/api/download_html', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cart: exportCart, total: parseFloat(total)})
+        })
+        .then(res => res.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `报价单_${new Date().toISOString().slice(0,10)}.html`;
+            document.body.appendChild(a);
+            a.click();
+        });
+    }
+
+    // --- Actions ---
+    function openSettings() {
+        document.getElementById('shop-name').value = shopConfig.shop_name || '';
+        document.getElementById('shop-contact').value = shopConfig.contact_info || '';
+        document.getElementById('shop-address').value = shopConfig.address || '';
+        new bootstrap.Modal(document.getElementById('settingsModal')).show();
+    }
+    function saveSettings() { /* Same as before */ 
+        const config = {
+            shop_name: document.getElementById('shop-name').value.trim(),
+            contact_info: document.getElementById('shop-contact').value.trim(),
+            address: document.getElementById('shop-address').value.trim()
+        };
+        fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(config)})
+        .then(res=>res.json()).then(res=>{
+            if(res.success){ shopConfig = config; if(config.shop_name) document.title = config.shop_name; bootstrap.Modal.getInstance(document.getElementById('settingsModal')).hide(); alert('配置已保存！'); }
+        });
+    }
+</script>
+</body>
+</html>

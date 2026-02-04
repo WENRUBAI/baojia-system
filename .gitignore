@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build
+build/
+dist/
+*.spec
+*.egg-info/
+
+# Environment
+.env
+.venv
+venv/
+
+# IDE/Editor
+.vscode/
+.idea/
+.trae/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log

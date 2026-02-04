@@ -1,0 +1,215 @@
+
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>我的图文制作清单</title>
+            <style>
+                :root {
+                    --primary-color: #4a90e2;
+                    --secondary-color: #f5f7fa;
+                    --text-color: #333;
+                    --card-bg: #ffffff;
+                    --shadow: 0 4px 6px rgba(0,0,0,0.1);
+                }
+                body {
+                    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+                    background-color: var(--secondary-color);
+                    color: var(--text-color);
+                    margin: 0;
+                    padding: 0;
+                    line-height: 1.6;
+                }
+                .navbar {
+                    background-color: var(--primary-color);
+                    color: white;
+                    padding: 1rem 2rem;
+                    box-shadow: var(--shadow);
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+                .navbar h1 { margin: 0; font-size: 1.5rem; }
+                .navbar .date { font-size: 0.9rem; opacity: 0.9; }
+                
+                .container {
+                    max-width: 1200px;
+                    margin: 2rem auto;
+                    padding: 0 1rem;
+                }
+                
+                .dashboard-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 2rem;
+                }
+                
+                .stats-card {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    padding: 1.5rem;
+                    border-radius: 12px;
+                    box-shadow: var(--shadow);
+                    min-width: 200px;
+                    text-align: center;
+                }
+                .stats-card .label { font-size: 0.9rem; opacity: 0.9; margin-bottom: 0.5rem; }
+                .stats-card .value { font-size: 2rem; font-weight: bold; }
+                
+                .grid-container {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                    gap: 1.5rem;
+                }
+                
+                .item-card {
+                    background-color: var(--card-bg);
+                    border-radius: 12px;
+                    padding: 1.5rem;
+                    box-shadow: var(--shadow);
+                    transition: transform 0.2s, box-shadow 0.2s;
+                    border-left: 5px solid var(--primary-color);
+                    position: relative;
+                    overflow: hidden;
+                }
+                .item-card:hover {
+                    transform: translateY(-5px);
+                    box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+                }
+                
+                .item-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    margin-bottom: 1rem;
+                    border-bottom: 1px solid #eee;
+                    padding-bottom: 0.5rem;
+                }
+                .item-name { font-size: 1.2rem; font-weight: bold; color: #2c3e50; }
+                .item-price { 
+                    background-color: #e1f5fe; 
+                    color: #0288d1;
+                    padding: 0.2rem 0.6rem;
+                    border-radius: 20px;
+                    font-size: 0.85rem;
+                    font-weight: bold;
+                }
+                
+                .item-details {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-top: 1rem;
+                }
+                .detail-group { text-align: left; }
+                .detail-label { font-size: 0.8rem; color: #888; }
+                .detail-value { font-size: 1.1rem; font-weight: 500; }
+                
+                .total-badge {
+                    position: absolute;
+                    bottom: 0;
+                    right: 0;
+                    background-color: var(--primary-color);
+                    color: white;
+                    padding: 0.3rem 1rem;
+                    border-top-left-radius: 12px;
+                    font-size: 0.9rem;
+                }
+                
+                .footer {
+                    text-align: center;
+                    margin-top: 3rem;
+                    padding: 2rem;
+                    color: #888;
+                    font-size: 0.9rem;
+                }
+                
+                @media print {
+                    .navbar, .footer { display: none; }
+                    body { background-color: white; }
+                    .item-card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+                }
+            </style>
+        </head>
+        <body>
+            <nav class="navbar">
+                <h1>图文制作服务清单</h1>
+                <div class="date">2026-01-21 17:45</div>
+            </nav>
+            
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>项目概览</h2>
+                        <p style="color: #666;">共选择了 3 个项目</p>
+                    </div>
+                    <div class="stats-card">
+                        <div class="label">总计金额</div>
+                        <div class="value">¥ 33.00</div>
+                    </div>
+                </div>
+                
+                <div class="grid-container">
+        
+                    <div class="item-card">
+                        <div class="item-header">
+                            <div class="item-name">A4 彩色打印 (普通纸)</div>
+                            <div class="item-price">¥ 2.00 / 张</div>
+                        </div>
+                        <div class="item-details">
+                            <div class="detail-group">
+                                <div class="detail-label">数量</div>
+                                <div class="detail-value">1 张</div>
+                            </div>
+                            <div class="detail-group" style="text-align: right;">
+                                <div class="detail-label">小计</div>
+                                <div class="detail-value" style="color: #d9534f;">¥ 2.00</div>
+                            </div>
+                        </div>
+                    </div>
+            
+                    <div class="item-card">
+                        <div class="item-header">
+                            <div class="item-name">身份证复印</div>
+                            <div class="item-price">¥ 1.00 / 份</div>
+                        </div>
+                        <div class="item-details">
+                            <div class="detail-group">
+                                <div class="detail-label">数量</div>
+                                <div class="detail-value">1 份</div>
+                            </div>
+                            <div class="detail-group" style="text-align: right;">
+                                <div class="detail-label">小计</div>
+                                <div class="detail-value" style="color: #d9534f;">¥ 1.00</div>
+                            </div>
+                        </div>
+                    </div>
+            
+                    <div class="item-card">
+                        <div class="item-header">
+                            <div class="item-name">名片 (300g铜版纸/盒)</div>
+                            <div class="item-price">¥ 30.00 / 盒</div>
+                        </div>
+                        <div class="item-details">
+                            <div class="detail-group">
+                                <div class="detail-label">数量</div>
+                                <div class="detail-value">1 盒</div>
+                            </div>
+                            <div class="detail-group" style="text-align: right;">
+                                <div class="detail-label">小计</div>
+                                <div class="detail-value" style="color: #d9534f;">¥ 30.00</div>
+                            </div>
+                        </div>
+                    </div>
+            
+                </div>
+                
+                <div class="footer">
+                    <p>系统自动生成 | 仅供内部参考</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        
